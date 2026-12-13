@@ -88,3 +88,30 @@
   .delta-reg td:first-child { border-left: 3px solid var(--fail-ink); }
   .delta-fix td:first-child { border-left: 3px solid var(--ok-ink); }
   .nav-top { margin-top: 1.25rem; font-size: .85rem; }
+
+  /* ---- Responsivo ---- */
+  html { -webkit-text-size-adjust: 100%; }
+  img { max-width: 100%; height: auto; }
+  /* Si una tabla no cabe, se desplaza dentro de su panel en vez de salirse. */
+  .panel { overflow-x: auto; }
+  /* Textos largos (nombres de prueba, URLs, comandos) se parten en vez de desbordar. */
+  td.name, td.url, .kv td, td, li, p, header.hero h1, header.hero .meta { overflow-wrap: anywhere; }
+  /* Cada enlace de evidencia se mantiene entero; el salto de linea ocurre entre enlaces. */
+  .links a { white-space: nowrap; margin-right: .8rem; }
+  .links .sep { display: none; }
+  pre { max-width: 100%; }
+  .card { min-width: 0; }
+  @media (max-width: 720px) {
+    .wrap { padding: 0 .85rem; }
+    header.hero { padding: 1.4rem 0 1.75rem; }
+    header.hero h1 { font-size: 1.25rem; }
+    .panel { padding: 1rem; border-radius: 12px; }
+    th, td { padding: .55rem .5rem; font-size: .84rem; }
+    .cards { gap: .6rem; }
+    .card { flex: 1 1 calc(50% - .6rem); padding: .85rem 1rem; }
+    .card .n { font-size: 1.5rem; }
+    .kv td:first-child { width: 40%; }
+    /* Las tablas de datos conservan un ancho minimo y se desplazan dentro de su panel. */
+    .panel > table:not(.kv) { min-width: 640px; }
+    .panel > table:not(.kv) td.name { min-width: 13rem; }
+  }
