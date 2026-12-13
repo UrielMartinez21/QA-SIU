@@ -109,6 +109,36 @@ def dir_corrida(grupo: str) -> Path:
     return REPORTES_DIR / grupo / RUN.stamp
 
 
+_MESES = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+
+
+def fecha_legible(valor) -> str:
+    """Formatea una fecha para mostrarla: '12 de diciembre de 2026, 9:57:14 p. m.'
+
+    Acepta un datetime o un texto en alguno de los formatos que guarda el
+    proyecto ('2026-12-12 21:57:14' o '2026-12-12_215714', el nombre de la
+    carpeta de la corrida). Si no puede interpretarlo, devuelve el texto tal cual.
+    No depende del idioma configurado en el sistema.
+    """
+    if isinstance(valor, str):
+        for formato in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d_%H%M%S"):
+            try:
+                valor = _dt.datetime.strptime(valor, formato)
+                break
+            except ValueError:
+                continue
+        else:
+            return valor
+    hora12 = valor.hour % 12 or 12
+    sufijo = "a. m." if valor.hour < 12 else "p. m."
+    return (
+        f"{valor.day} de {_MESES[valor.month - 1]} de {valor.year}, "
+        f"{hora12}:{valor.minute:02d}:{valor.second:02d} {sufijo}"
+    )
+
 def _git_commit() -> str:
     """Commit actual del proyecto (y si hay cambios sin commit), o 'N/D'."""
     try:
@@ -377,7 +407,7 @@ def escribir_reporte(item, report, rec: Recorder, captura: dict) -> None:
         "nombre": item.name,
         "grupo": grupo,
         "estado": estado,
-        "fecha": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "fecha": fecha_legible(_dt.datetime.now()),
         "ambiente": str(item.funcargs.get("base_url", "N/D")),
         "navegador": _navegador(item),
         "commit": RUN.commit,
@@ -822,7 +852,7 @@ def _escribir_index_corrida(resumen: dict) -> None:
     anterior = _corrida_anterior(grupo)
     if anterior:
         cambios = _cambios(resumen, anterior)
-        titulo = f"Cambios contra la corrida anterior ({_esc(anterior['corrida'])})"
+        titulo = f"Cambios contra la corrida anterior ({_esc(fecha_legible(anterior['corrida']))})"
         if cambios:
             etiquetas = {"regresion": "Regresión", "correccion": "Corregida", "nueva": "Nueva", "cambio": "Cambió"}
             clase_fila = {"regresion": "delta-reg", "correccion": "delta-fix"}
@@ -842,7 +872,7 @@ def _escribir_index_corrida(resumen: dict) -> None:
     body = f"""<header class="hero"><div class="wrap">
     <span class="eyebrow">Resumen de corrida E2E · {_esc(grupo)}</span>
     <h1>Reporte de pruebas: {_esc(grupo)}</h1>
-    <div class="meta">Corrida <b>{_esc(resumen['corrida'])}</b> · Ambiente <b>{_esc(resumen['ambiente'])}</b> · Commit <b>{_esc(resumen['commit'])}</b> · Generado {_esc(resumen['generado'])}</div>
+    <div class="meta">Corrida <b>{_esc(fecha_legible(resumen['corrida']))}</b> · Ambiente <b>{_esc(resumen['ambiente'])}</b> · Commit <b>{_esc(resumen['commit'])}</b> · Generado {_esc(fecha_legible(resumen['generado']))}</div>
   </div></header>
   <div class="wrap">
     <div class="cards">
@@ -867,7 +897,7 @@ def _escribir_index_corrida(resumen: dict) -> None:
     <a class="back" href="../index.html">← Historial de {_esc(grupo)}</a>
   </div>"""
     (dir_corrida(grupo) / "index.html").write_text(
-        _html_page(f"{grupo} · corrida {resumen['corrida']}", body), encoding="utf-8"
+        _html_page(f"{grupo} · corrida {fecha_legible(resumen['corrida'])}", body), encoding="utf-8"
     )
 
 
@@ -895,7 +925,7 @@ def _escribir_historial_grupo(grupo: str) -> None:
         clase = "fail" if r["fallaron"] else "ok"
         filas.append(
             "<tr>"
-            f'<td class="name"><a href="{_esc(_href(carpeta.name))}/index.html">{_esc(r["corrida"])}</a></td>'
+            f'<td class="name"><a href="{_esc(_href(carpeta.name))}/index.html">{_esc(fecha_legible(r["corrida"]))}</a></td>'
             f"<td>{_esc(r['ambiente'])}</td>"
             f"<td>{_esc(r['commit'])}</td>"
             f"<td>{r['total']}</td>"
@@ -909,7 +939,7 @@ def _escribir_historial_grupo(grupo: str) -> None:
     body = f"""<header class="hero"><div class="wrap">
     <span class="eyebrow">Historial</span>
     <h1>{_esc(grupo)}</h1>
-    <div class="meta">{len(filas)} corrida(s) · Generado {_esc(_dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))}</div>
+    <div class="meta">{len(filas)} corrida(s) · Generado {_esc(fecha_legible(_dt.datetime.now()))}</div>
   </div></header>
   <div class="wrap">
     <div class="panel">
@@ -935,7 +965,7 @@ def _escribir_historial_global() -> None:
         filas.append(
             "<tr>"
             f'<td class="name"><a href="{_esc(_href(carpeta.name))}/index.html">{_esc(carpeta.name)}</a></td>'
-            f'<td><a href="{_esc(_href(carpeta.name))}/{_esc(_href(ultimo["corrida"]))}/index.html">{_esc(ultimo["corrida"])}</a></td>'
+            f'<td><a href="{_esc(_href(carpeta.name))}/{_esc(_href(ultimo["corrida"]))}/index.html">{_esc(fecha_legible(ultimo["corrida"]))}</a></td>'
             f"<td>{_esc(ultimo['ambiente'])}</td>"
             f"<td>{ultimo['total']}</td>"
             f'<td><span class="badge ok">{ultimo["pasaron"]}</span></td>'
@@ -948,7 +978,7 @@ def _escribir_historial_global() -> None:
     body = f"""<header class="hero"><div class="wrap">
     <span class="eyebrow">Resumen</span>
     <h1>Pruebas E2E</h1>
-    <div class="meta">{len(filas)} archivo(s) de pruebas · Generado {_esc(_dt.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))}</div>
+    <div class="meta">{len(filas)} archivo(s) de pruebas · Generado {_esc(fecha_legible(_dt.datetime.now()))}</div>
   </div></header>
   <div class="wrap">
     <div class="panel">
