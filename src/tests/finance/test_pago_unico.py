@@ -2,8 +2,9 @@
 Pruebas E2E del acceso a la opcion de pago unico (calculadora) desde el
 dashboard del estudiante (usuarios/dashboard -> finanzas/payment-calculator).
 
-Casos de la matriz que cubre este archivo:
+Casos de la matriz que cubre este archivo (mismo flujo, distinto perfil):
 - TC-001: acceso con perfil Estudiante MX
+- TC-002: acceso con perfil Estudiante Latam
 
 Usa las fixtures definidas en conftest.py:
 - student_credentials: estudiante por campus (E2E_USER_ESTUDIANTE_<CAMPUS>)
@@ -25,23 +26,33 @@ CALCULADORA = "/finanzas/payment-calculator/"
 # devuelve el navegador en `background-color`.
 AMARILLO = "rgb(255, 185, 55)"
 
+# (perfil, caso de la matriz). El perfil es el sufijo de las variables
+# E2E_USER_ESTUDIANTE_<PERFIL> / E2E_PASSWORD_ESTUDIANTE_<PERFIL> del .env.
+PERFILES = [
+    pytest.param("MX", marks=pytest.mark.caso("TC-001"), id="mx"),
+    pytest.param("LATAM", marks=pytest.mark.caso("TC-002"), id="latam"),
+]
 
-@pytest.mark.caso("TC-001")
-def test_acceso_pago_unico_estudiante_mx(
-    page: Page, base_url: str, student_credentials, reporte
+
+@pytest.mark.parametrize("perfil", PERFILES)
+def test_acceso_pago_unico_estudiante(
+    page: Page, base_url: str, student_credentials, reporte, perfil: str
 ) -> None:
-    """Validar acceso a la opción pago único con perfil Estudiante MX.
+    """Validar acceso a la opción pago único con perfil Estudiante (MX / Latam).
 
     Precondiciones (datos del ambiente, no las crea la prueba):
     1. Estudiante matriculado con estatus "MA" y activo en Banner (TVAAREV).
-    2. Campus del alumno en la lista autorizada MX (parametro PAIS_PAGO_UNI).
-    3. Credenciales en .env: E2E_USER_ESTUDIANTE_MX y E2E_PASSWORD_ESTUDIANTE_MX.
+    2. Campus del alumno en la lista autorizada del perfil (parametro
+       PAIS_PAGO_UNI) y distinto de UDD (campus 53), donde el dashboard no
+       muestra este bloque de botones.
+    3. Credenciales en .env: E2E_USER_ESTUDIANTE_<PERFIL> y
+       E2E_PASSWORD_ESTUDIANTE_<PERFIL>.
 
     Resultado esperado: el boton amarillo de pago unico esta visible y
     habilitado, y al hacer clic lleva a la calculadora de pago unico.
     """
-    credenciales = student_credentials("MX")
-    reporte.dato("Perfil", "Estudiante MX")
+    credenciales = student_credentials(perfil)
+    reporte.dato("Perfil", f"Estudiante {perfil}")
     reporte.dato("Matrícula", credenciales["user"])
 
     # Paso 1: iniciar sesion como estudiante (el login deja abierto el dashboard).
@@ -57,10 +68,10 @@ def test_acceso_pago_unico_estudiante_mx(
     # Paso 3: desplazarse por debajo de "Recurrencias Certificaciones".
     reporte.paso('Desplazarse por debajo de "Recurrencias Certificaciones"')
     recurrencias = seccion.get_by_role("button", name="Recurrencias Certificaciones")
-    # TODO(TC-001): el caso dice "Adelantar pagos" (plural) pero la plantilla de
-    # siu dice "Adelantar pago" (singular). Se usa el texto real de la UI con
-    # exact=True para que el test avise si cambia. Confirmar cual es el correcto.
-    # Ademas, en la UI es un enlace (<a>), no un <button>.
+    # TODO(TC-001, TC-002): el caso dice "Adelantar pagos" (plural) pero la
+    # plantilla de siu dice "Adelantar pago" (singular). Se usa el texto real de
+    # la UI con exact=True para que el test avise si cambia. Confirmar cual es
+    # el correcto. Ademas, en la UI es un enlace (<a>), no un <button>.
     boton = seccion.get_by_role("link", name="Adelantar pago", exact=True)
     expect(recurrencias).to_be_visible()
     expect(boton).to_be_visible()
