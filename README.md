@@ -284,6 +284,7 @@ Las carpetas del formato anterior (`reportes/<fecha>/`) no se migran ni se borra
 **Retención:** se conservan las últimas 20 corridas **de cada archivo** y las más antiguas se borran. Cambia el límite con `QA_REPORTES_MAX_CORRIDAS` en `.env` (`0` desactiva el borrado).
 
 El registrador de eventos **no reconstruye automáticamente cada clic, pulsación de teclado o aserción**. Para obtener evidencia detallada paso a paso, escribe docstrings significativos en las pruebas y utiliza `reporte.paso(...)`.
+
 ### Inspeccionar una traza de fallo
 
 ```bash
@@ -305,6 +306,64 @@ def test_example(page, reporte):
 
 Este fragmento ilustra la interfaz de la fixture para reportes; no es un caso de prueba ejecutable completo.
 
+## Cómo usar los steering de Kiro
+
+Un *steering* es un archivo de instrucciones (`.kiro/steering/`) que le dice a Kiro cómo trabajar en este proyecto. Estos dos son **manuales**: solo se aplican cuando los incluyes en el mensaje. Para incluirlos, escribe `#` al inicio del mensaje y elige el archivo (o escribe su nombre completo), luego agrega tus datos debajo.
+
+| Steering | Cuándo usarlo | Qué debes pegar |
+| :--- | :--- | :--- |
+| `#generar-test-desde-caso` | Tienes un caso de la matriz y quieres el test que lo valide, tomando en cuenta la rama de siu. | La fila del caso (ID, data, paso a paso y resultado esperado). |
+| `#limpiar-codegen` | Grabaste un flujo con `playwright codegen` y quieres dejarlo como prueba del proyecto. | El código de codegen, el archivo de destino y, si aplica, el ID del caso y el perfil. |
+
+### Ejemplo: generar una prueba desde un caso
+
+```text
+#generar-test-desde-caso
+
+TC-001	Validar acceso a la opción pago único con perfil Estudiante MX
+Precondiciones: 1. Estudiante matriculado con estatus "MA" y activo en Banner.
+2. Campus asignado en la lista autorizada MX.
+Paso a paso: 1. Iniciar sesión en el portal SIU con credenciales de estudiante.
+2. Navegar a la sección Sección Financiera. 3. Desplazarse por debajo de
+"Recurrencias Certificaciones". 4. Observar la presencia, color y etiqueta del botón.
+Resultado esperado: 1. El botón amarillo "Adelantar pagos" está visible y habilitado.
+2. Al hacer clic, el usuario llega a la Calculadora de Pago Único.
+
+La rama que tengo activa en siu es la de este caso.
+```
+
+Kiro revisa los cambios web de la rama (`tools/contexto_rama.py`), confirma los selectores en las plantillas de siu y escribe el test con `@pytest.mark.caso("TC-001")`. Al final te entrega los **supuestos** (perfil, datos del ambiente), lo que **no se pudo automatizar** y las **diferencias entre el caso y la pantalla** (por ejemplo, un texto distinto en el botón). Si en `.env` faltan credenciales del perfil, te dirá qué variables definir.
+
+### Ejemplo: limpiar código de codegen
+
+```text
+#limpiar-codegen
+
+Va en src/tests/finance/test_pago_unico.py, caso TC-004, perfil operador
+
+from playwright.sync_api import Playwright, sync_playwright
+
+def run(playwright: Playwright) -> None:
+    browser = playwright.chromium.launch(headless=False)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto("https://.../usuarios/login/?next=/finanzas/pantalla/")
+    page.get_by_role("textbox", name="Matrícula").fill("ana")
+    page.get_by_role("button", name="Entrar").click()
+    page.goto("https://.../finanzas/pantalla/")
+    page.get_by_role("button", name="Consultar").click()
+    context.close()
+    browser.close()
+
+with sync_playwright() as playwright:
+    run(playwright)
+```
+
+La primera línea de datos indica **dónde guardarlo**. Kiro quita el código de arranque del navegador, reemplaza el login por el helper `login` con las credenciales del `.env` (nunca las escritas a mano), cambia la URL por `base_url`, agrega `reporte.paso(...)` y aserciones, y lo agrega al archivo que indicaste sin tocar las pruebas que ya tiene. Si no indicas el archivo, te lo pregunta.
+
+> [!TIP]
+> Pon siempre `#nombre-del-steering` en la primera línea y tus datos debajo. Si algo no queda claro (perfil, archivo, qué validar), Kiro te lo preguntará antes de escribir código.
+
 ## Generar una prueba desde un caso de la matriz
 
 El flujo une el caso de prueba (fila de la hoja "MATRIZ DE PRUEBAS") con los cambios de la rama de siu. Solo cubre flujos de páginas web, no endpoints.
@@ -312,6 +371,10 @@ El flujo une el caso de prueba (fila de la hoja "MATRIZ DE PRUEBAS") con los cam
 1. Ejecuta `python tools/contexto_rama.py`. Lee el repositorio `../siu` (o `SIU_PATH`) en modo solo lectura y lista las plantillas, el JavaScript y las rutas web que cambió la rama, con sus ids, textos y condiciones. Opciones: `--siu`, `--base` (por defecto `origin/develop`) y `--rama`.
 2. En el chat de Kiro, incluye `#generar-test-desde-caso`, pega la fila del caso (ID, data, paso a paso y resultado esperado) y pide el test. Las instrucciones están en `.kiro/steering/generar-test-desde-caso.md`.
 3. Cada test declara el caso que cubre con `@pytest.mark.caso("TC-001")`. El ID aparece en el reporte de la prueba y en el índice de la corrida.
+
+## Convertir código del editor de Playwright (codegen) en una prueba
+
+Si grabas un flujo con `playwright codegen`, pega el código en el chat de Kiro con `#limpiar-codegen` e indica en el mismo mensaje el archivo de pruebas donde debe quedar (y, si aplica, el ID del caso y el perfil). Kiro lo limpia según las reglas del proyecto: quita el código de arranque del navegador, usa el helper `login` y las credenciales del `.env` en lugar de datos escritos a mano, sustituye las URLs por `base_url`, agrega `reporte.paso(...)` y aserciones, y lo guarda en ese archivo. Las instrucciones están en `.kiro/steering/limpiar-codegen.md`.
 
 ## Cómo agregar una nueva prueba
 
