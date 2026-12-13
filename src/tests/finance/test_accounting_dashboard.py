@@ -14,17 +14,18 @@ from helpers.core.auth import login
 DASHBOARD = "/finanzas/accounting-dashboard/"
 
 
-def test_accounting_dashboard(page: Page, base_url: str, credentials: dict) -> None:
+def test_accounting_dashboard(page: Page, base_url: str, credentials: dict, reporte) -> None:
     """La pantalla de dashboard contable se muestra correctamente tras el login."""
-    login(page, base_url, DASHBOARD, credentials)
+    login(page, base_url, DASHBOARD, credentials, reporte)
 
     expect(page.locator("h1")).to_contain_text("Dashboard de Carga Contable")
 
 
-def test_load_history(page: Page, base_url: str, credentials: dict) -> None:
+def test_load_history(page: Page, base_url: str, credentials: dict, reporte) -> None:
     """Al consultar un mes, se muestran el historial de cargas y la bitacora."""
-    login(page, base_url, DASHBOARD, credentials)
+    login(page, base_url, DASHBOARD, credentials, reporte)
 
+    reporte.paso("Consultar el mes 2026-09")
     page.get_by_role("textbox", name=" Mes").fill("2026-09")
     page.get_by_role("button", name=" Consultar").click()
 
@@ -32,18 +33,20 @@ def test_load_history(page: Page, base_url: str, credentials: dict) -> None:
     expect(page.get_by_role("article")).to_contain_text("Bitacora de movimientos")
 
 
-def test_error_modal(page: Page, base_url: str, credentials: dict) -> None:
+def test_error_modal(page: Page, base_url: str, credentials: dict, reporte) -> None:
     """El detalle de una carga fallida abre el modal de errores de validacion.
 
     NOTA: depende de una fila concreta ("Latam ... Fallido ... Samuel Antonio
     Mejia") que debe existir en el ambiente. Si esos datos cambian o se
     eliminan, el test fallara. Considera un ambiente/datos controlados.
     """
-    login(page, base_url, DASHBOARD, credentials)
+    login(page, base_url, DASHBOARD, credentials, reporte)
 
+    reporte.paso("Consultar el mes 2026-09")
     page.get_by_role("textbox", name=" Mes").fill("2026-09")
     page.get_by_role("button", name=" Consultar").click()
 
+    reporte.paso("Abrir el detalle de la carga fallida (Latam, 25/9/2026)")
     page.get_by_role(
         "row",
         name="Latam 9 Fallido 25/9/2026 09:41 p.m. Samuel Antonio Mejia  Ver detalles",
@@ -51,17 +54,20 @@ def test_error_modal(page: Page, base_url: str, credentials: dict) -> None:
 
     expect(page.locator("#errorsModalLabel")).to_contain_text("Errores de validación")
 
+    reporte.paso("Cerrar el modal de errores")
     page.get_by_text("Cerrar", exact=True).click()
     expect(page.locator("#errorsModalLabel")).not_to_be_visible()
 
 
-def test_download_report(page: Page, base_url: str, credentials: dict) -> None:
+def test_download_report(page: Page, base_url: str, credentials: dict, reporte) -> None:
     """El boton Descargar genera la descarga de un archivo."""
-    login(page, base_url, DASHBOARD, credentials)
+    login(page, base_url, DASHBOARD, credentials, reporte)
 
+    reporte.paso("Consultar el mes 2026-09")
     page.get_by_role("textbox", name=" Mes").fill("2026-09")
     page.get_by_role("button", name=" Consultar").click()
 
+    reporte.paso("Pulsar Descargar y esperar el archivo")
     # La descarga se abre en una pestana nueva (popup) que a su vez dispara
     # el evento de descarga. Esperamos ambos.
     with page.expect_download() as download_info:

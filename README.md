@@ -84,7 +84,7 @@ QA-SIU/
 │   ├── guia_playwright_e2e.md
 │   └── notas_qa_testing.md
 └── src/
-    ├── conftest.py              # Fixtures compartidas y hooks de evidencia
+    ├── conftest.py              # Fixtures compartidas y hooks de evidencia (delegan en helpers/core/reporting.py)
     ├── helpers/                # Funciones auxiliares reutilizables
     ├── tests/                  # Pruebas E2E organizadas por módulo
     │   └── finanzas/
@@ -246,20 +246,44 @@ El sistema de reportes personalizado se encarga de las capturas de pantalla. Las
 
 ## Reportes y evidencias
 
-`src/conftest.py` utiliza hooks personalizados de Pytest para crear una carpeta identificada con la fecha y hora de cada ejecución dentro de **`reportes/`**. En las pruebas que alcanzan su fase de ejecución, registra:
+Los hooks de `src/conftest.py` llaman a `src/helpers/core/reporting.py`, que organiza la evidencia dentro de **`reportes/`** por archivo de pruebas y, dentro de cada uno, por fecha y hora de ejecución. El nombre de la carpeta es el del archivo sin el prefijo `test_`:
 
-- **Reportes Markdown** con resultado, fecha, entorno, navegador, archivo de prueba y URL final.
-- **Capturas de pantalla** después de la ejecución del caso, siempre que la página siga accesible.
-- **Métricas de diagnóstico**, como duración, tiempo de navegación, estado HTTP, conteo de solicitudes y errores, y errores de consola JavaScript.
-- **Eventos del navegador** relacionados con navegación y descargas, más pasos o insumos anotados con la fixture opcional `reporte`.
-- **Trazas de Playwright** para pruebas fallidas, cuando el archivo de traza puede localizarse y trasladarse a la carpeta de ejecución.
+```
+reportes/
+├── index.html                      # último resultado de cada archivo de pruebas
+└── accounting_dashboard/           # de test_accounting_dashboard.py
+    ├── index.html                  # historial de corridas de este archivo
+    └── 2026-12-12_191146/          # una carpeta por ejecución
+        ├── index.html              # resumen + cambios contra la corrida anterior
+        ├── resumen.json
+        └── test_load_history[chromium].md / .html / .png / _trace.zip
+```
+
+Si una ejecución incluye varios archivos de pruebas, todos usan la misma fecha y hora, cada uno en su carpeta. Por cada prueba se genera un `.md`, un `.html` y un `.png` (el contenido se define una sola vez y se renderiza en ambos formatos). Registra:
+
+- **Resultado y contexto**: fecha, ambiente, navegador con versión, commit del proyecto, archivo de prueba y URL final. Si la prueba falla en su preparación (por ejemplo, faltan credenciales), también deja reporte con el estado `ERROR EN PREPARACIÓN`. Las pruebas omitidas aparecen como `OMITIDA`.
+- **Capturas de pantalla** tomadas en el momento en que termina la prueba (o falla), siempre que la página siga accesible.
+- **Métricas**: duración, tiempo de carga, código HTTP de la pantalla final (la última respuesta no redirigida), conteo de peticiones y errores.
+- **Errores de consola clasificados** como `propio`, `tercero` o `ruido del navegador`, con el recurso que los originó. Las excepciones JS no capturadas se registran como `propio`.
+- **Peticiones con error** (método, estado y URL), incluidas las que no recibieron respuesta.
+- **Pasos**: navegaciones y descargas automáticas, más los que anotes con `reporte.paso(...)`. `login(..., reporte)` registra el inicio de sesión como paso.
+- **Trazas de Playwright** para pruebas fallidas.
+
+Al terminar la corrida se generan además:
+
+- `reportes/<archivo>/<corrida>/index.html`: resumen de ese archivo en la corrida y tabla de **cambios contra su corrida anterior** (regresiones, correcciones y pruebas nuevas).
+- `reportes/<archivo>/index.html`: **historial** de corridas de ese archivo.
+- `reportes/index.html`: lista de todos los archivos con su última corrida.
+
+Las carpetas del formato anterior (`reportes/<fecha>/`) no se migran ni se borran, y no aparecen en los índices.
+
+**Retención:** se conservan las últimas 20 corridas **de cada archivo** y las más antiguas se borran. Cambia el límite con `QA_REPORTES_MAX_CORRIDAS` en `.env` (`0` desactiva el borrado).
 
 El registrador de eventos **no reconstruye automáticamente cada clic, pulsación de teclado o aserción**. Para obtener evidencia detallada paso a paso, escribe docstrings significativos en las pruebas y utiliza `reporte.paso(...)`.
-
 ### Inspeccionar una traza de fallo
 
 ```bash
-python -m playwright show-trace reportes/YYYY-MM-DD_HHMMSS/test_name_trace.zip
+python -m playwright show-trace reportes/<archivo>/YYYY-MM-DD_HHMMSS/test_name_trace.zip
 ```
 
 Sustituye la carpeta y el nombre del archivo de ejemplo por los generados durante la ejecución real.
