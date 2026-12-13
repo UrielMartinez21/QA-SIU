@@ -24,6 +24,7 @@ Diseno:
 """
 from __future__ import annotations
 
+import base64
 import datetime as _dt
 import html as _html
 import json
@@ -603,8 +604,32 @@ def _esc(valor) -> str:
     return _html.escape(str(valor), quote=True)
 
 
+def _cargar_logo() -> str:
+    """HTML del logo de UTEL incrustado (SVG en base64), o una version en texto si falta.
+
+    El archivo vive en helpers/core/assets/logo_utel.svg (copia del logo que usa
+    siu). Se incrusta dentro de cada HTML para que el reporte siga siendo un
+    solo archivo que se puede enviar o abrir desde cualquier carpeta.
+    """
+    ruta = Path(__file__).with_name("assets") / "logo_utel.svg"
+    try:
+        datos = base64.b64encode(ruta.read_bytes()).decode("ascii")
+        return (
+            '<div class="brand"><img class="logo" alt="UTEL Universidad" '
+            f'src="data:image/svg+xml;base64,{datos}"></div>'
+        )
+    except OSError:
+        return '<div class="brand"><div class="logo-texto">Utel<small>UNIVERSIDAD</small></div></div>'
+
+
+_LOGO_HTML = _cargar_logo()
+_PIE = '<footer class="pie">UTEL Universidad · Pruebas E2E del sistema SIU</footer>'
+_INICIO_ENCABEZADO = '<header class="hero"><div class="wrap">'
+
 def _html_page(title: str, body: str) -> str:
     """Envuelve un cuerpo HTML en un documento completo con el CSS compartido."""
+    # El logo se agrega aqui para que todas las paginas lo lleven en el encabezado.
+    body = body.replace(_INICIO_ENCABEZADO, _INICIO_ENCABEZADO + _LOGO_HTML, 1)
     return (
         "<!DOCTYPE html>\n"
         '<html lang="es">\n<head>\n'
@@ -613,10 +638,15 @@ def _html_page(title: str, body: str) -> str:
         f"<title>{_esc(title)}</title>\n"
         f"<style>{_CSS}</style>\n"
         "</head>\n<body>\n"
-        f"{body}\n"
+        f"{body}\n{_PIE}\n"
         "</body>\n</html>\n"
     )
 
+
+def _nombre_html(nombre: str) -> str:
+    """Nombre de prueba escapado, con puntos de corte en '_' y '[' para que, si es
+    largo, se parta entre palabras y no a la mitad de una."""
+    return _esc(nombre).replace("_", "_<wbr>").replace("[", "<wbr>[")
 
 def _html_seccion(s: dict) -> str:
     t = s["tipo"]
@@ -838,7 +868,7 @@ def _escribir_index_corrida(resumen: dict) -> None:
         filas.append(
             "<tr>"
             f"<td>{_badge(r['estado'])}</td>"
-            f'<td class="name">{_esc(r["name"])}</td>'
+            f'<td class="name">{_nombre_html(r["name"])}</td>'
             f"<td>{_esc(casos_txt)}</td>"
             f"<td>{r['duration']:.2f} s</td>"
             f"<td>{_esc(r['navegador'])}</td>"
@@ -852,12 +882,12 @@ def _escribir_index_corrida(resumen: dict) -> None:
     anterior = _corrida_anterior(grupo)
     if anterior:
         cambios = _cambios(resumen, anterior)
-        titulo = f"Cambios contra la corrida anterior ({_esc(fecha_legible(anterior['corrida']))})"
+        titulo = f"Cambios contra la corrida anterior <span class='h2-fecha'>({_esc(fecha_legible(anterior['corrida']))})</span>"
         if cambios:
             etiquetas = {"regresion": "Regresión", "correccion": "Corregida", "nueva": "Nueva", "cambio": "Cambió"}
             clase_fila = {"regresion": "delta-reg", "correccion": "delta-fix"}
             filas_c = "".join(
-                f'<tr class="{clase_fila.get(tipo, "")}"><td class="name">{_esc(n)}</td>'
+                f'<tr class="{clase_fila.get(tipo, "")}"><td class="name">{_nombre_html(n)}</td>'
                 f"<td>{_badge(a) if a != '—' else '—'}</td><td>{_badge(h)}</td><td>{etiquetas[tipo]}</td></tr>"
                 for n, a, h, tipo in cambios
             )

@@ -279,6 +279,8 @@ Al terminar la corrida se generan además:
 
 Las carpetas del formato anterior (`reportes/<fecha>/`) no se migran ni se borran, y no aparecen en los índices.
 
+**Diseño:** los HTML usan la identidad de UTEL Universidad (verde `#06B706` / `#008E00` y texto negro, tomados de siu) y llevan el logo incrustado, así que cada reporte sigue siendo un solo archivo. El logo es `src/helpers/core/assets/logo_utel.svg`, copia de `logo-UTEL.svg` de siu; para cambiarlo, reemplaza ese archivo. Los estilos están en `src/helpers/core/reporting.css`. Los reportes ya generados conservan el diseño con el que se crearon.
+
 **Retención:** se conservan las últimas 20 corridas **de cada archivo** y las más antiguas se borran. Cambia el límite con `QA_REPORTES_MAX_CORRIDAS` en `.env` (`0` desactiva el borrado).
 
 El registrador de eventos **no reconstruye automáticamente cada clic, pulsación de teclado o aserción**. Para obtener evidencia detallada paso a paso, escribe docstrings significativos en las pruebas y utiliza `reporte.paso(...)`.

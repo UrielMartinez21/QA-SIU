@@ -1,40 +1,63 @@
+  /* Identidad visual UTEL Universidad.
+     Paleta tomada de siu (static_desarrollo/sistemav2/css/base_colors.css):
+     verde secundario #06B706 / #008E00 / #006500, texto negro. */
   :root {
-    --bg: #eef1f6; --panel: #ffffff; --ink: #1b2330; --muted: #5b6672;
-    --line: #e4e8ef; --line-soft: #eef1f5; --brand: #4f46e5; --brand-ink: #e0e7ff;
-    --ok-bg: #dcfce7; --ok-ink: #15803d; --fail-bg: #fee2e2; --fail-ink: #b91c1c;
-    --link: #4338ca; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+    --bg: #f1f2f4; --panel: #ffffff; --ink: #111111; --muted: #5f6670;
+    --line: #e3e5e9; --line-soft: #eef0f2;
+    --brand: #06B706; --brand-dark: #008E00; --brand-deep: #006500;
+    --brand-light: #1CE01C; --brand-soft: #e9f8e9;
+    --ok-bg: #dff5df; --ok-ink: #007a00; --fail-bg: #fde8e8; --fail-ink: #b91c1c;
+    --link: #008E00; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
   }
   * { box-sizing: border-box; }
   body {
     font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-    margin: 0; padding: 0 0 3rem; background: var(--bg); color: var(--ink);
-    line-height: 1.5;
+    margin: 0; padding: 0 0 3rem; color: var(--ink); line-height: 1.5;
+    background: var(--bg);
   }
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* Encabezado: fondo gris claro, logo, titulo en negro y la forma verde de la marca. */
   header.hero {
-    background: linear-gradient(120deg, #4f46e5 0%, #7c3aed 55%, #a855f7 100%);
-    color: #fff; padding: 2rem 0 2.25rem; margin-bottom: -1.25rem;
-    box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+    background: linear-gradient(120deg, #e4e5e7 0%, #f4f4f5 60%, #fafafa 100%);
+    color: var(--ink); padding: 1.5rem 0 2.75rem; margin-bottom: -1.25rem;
+    border-bottom: 1px solid var(--line); box-shadow: var(--shadow);
   }
-  header.hero .wrap { display: flex; flex-direction: column; gap: .35rem; }
+  header.hero::after {
+    content: ""; position: absolute; right: -90px; top: -80px; width: 380px; height: 310px;
+    background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand) 45%, #00c800 100%);
+    border-radius: 58% 42% 46% 54% / 62% 55% 45% 38%;
+    transform: rotate(-8deg);
+  }
+  header.hero .wrap { position: relative; z-index: 1; display: flex; flex-direction: column; gap: .35rem; }
+  /* El texto del encabezado no se extiende debajo de la forma verde. */
+  header.hero .wrap > *:not(.brand) { max-width: min(100%, 700px); }
+  header.hero .brand { margin-bottom: .6rem; }
+  header.hero img.logo { display: block; height: 46px; width: auto; }
+  header.hero .logo-texto { font-size: 1.6rem; font-weight: 800; color: var(--brand); letter-spacing: -.02em; line-height: 1; }
+  header.hero .logo-texto small { display: block; font-size: .6rem; letter-spacing: .3em; color: var(--ink); font-weight: 700; margin-top: .2rem; }
   header.hero .eyebrow {
     font-size: .72rem; text-transform: uppercase; letter-spacing: .12em;
-    color: var(--brand-ink); font-weight: 600;
+    color: var(--brand-dark); font-weight: 700;
   }
-  header.hero h1 { font-size: 1.55rem; margin: 0; font-weight: 700; }
-  header.hero .meta { color: #ddd6fe; font-size: .85rem; margin-top: .15rem; }
-  header.hero .meta b { color: #fff; font-weight: 600; }
+  header.hero h1 { font-size: 1.6rem; margin: 0; font-weight: 800; color: var(--ink); }
+  header.hero .meta { color: var(--muted); font-size: .85rem; margin-top: .15rem; }
+  header.hero .meta b { color: var(--ink); font-weight: 600; }
+
   .panel {
     background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
     box-shadow: var(--shadow); padding: 1.25rem 1.4rem; margin-top: 1.25rem;
   }
   .panel h2 {
     font-size: .95rem; margin: 0 0 .9rem; text-transform: uppercase;
-    letter-spacing: .04em; color: var(--muted);
+    letter-spacing: .04em; color: var(--ink);
+    border-left: 4px solid var(--brand); padding-left: .65rem;
   }
-  .cards { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .cards { display: flex; flex-wrap: wrap; gap: 1rem; position: relative; z-index: 2; }
   .card {
     flex: 1 1 140px; background: var(--panel); border: 1px solid var(--line);
+    border-top: 3px solid var(--line);
     border-radius: 14px; padding: 1.1rem 1.25rem; box-shadow: var(--shadow);
   }
   .card .n { font-size: 1.9rem; font-weight: 800; line-height: 1; }
@@ -42,9 +65,12 @@
     font-size: .74rem; color: var(--muted); text-transform: uppercase;
     letter-spacing: .05em; margin-top: .4rem; font-weight: 600;
   }
+  .card.ok { border-top-color: var(--brand); }
   .card.ok .n { color: var(--ok-ink); }
+  .card.fail { border-top-color: var(--fail-ink); }
   .card.fail .n { color: var(--fail-ink); }
-  .card.brand .n { color: var(--brand); }
+  .card.brand { border-top-color: var(--brand-dark); }
+  .card.brand .n { color: var(--brand-dark); }
   table { width: 100%; border-collapse: collapse; }
   th, td {
     text-align: left; padding: .75rem .85rem; border-bottom: 1px solid var(--line-soft);
@@ -52,10 +78,10 @@
   }
   th {
     font-size: .72rem; text-transform: uppercase; letter-spacing: .05em;
-    color: var(--muted); font-weight: 700;
+    color: var(--muted); font-weight: 700; border-bottom: 2px solid var(--brand);
   }
   tbody tr { transition: background .12s ease; }
-  tbody tr:hover { background: #f7f8fc; }
+  tbody tr:hover { background: var(--brand-soft); }
   tr:last-child td { border-bottom: none; }
   td.name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
   .kv td:first-child { color: var(--muted); font-weight: 600; width: 34%; }
@@ -65,29 +91,29 @@
   }
   .badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
   .badge.fail { background: var(--fail-bg); color: var(--fail-ink); }
-  a { color: var(--link); text-decoration: none; font-weight: 500; }
-  a:hover { text-decoration: underline; }
-  .links a { margin-right: .1rem; }
+  .badge.skip { background: #e5e7eb; color: #374151; }
+  a { color: var(--link); text-decoration: none; font-weight: 600; }
+  a:hover { text-decoration: underline; color: var(--brand-deep); }
   .sep { color: var(--line); margin: 0 .35rem; }
   ol, ul { margin: 0; padding-left: 1.25rem; }
   li { margin: .2rem 0; }
   .shot { max-width: 100%; border: 1px solid var(--line); border-radius: 10px; margin-top: .5rem; }
   pre {
-    background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 10px;
+    background: #111827; color: #e5e7eb; padding: 1rem; border-radius: 10px;
     overflow-x: auto; font-size: .82rem; line-height: 1.45;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: .5rem 0 0;
   }
   .back { display: inline-block; margin-top: 1.25rem; font-size: .85rem; }
   .empty { color: var(--muted); font-style: italic; }
-
-  .badge.skip { background: #e5e7eb; color: #374151; }
-  td.url { word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
-  .tag { display: inline-block; padding: .05rem .5rem; border-radius: 6px; font-size: .72rem; font-weight: 700; background: #eef2ff; color: #4338ca; }
+  .tag { display: inline-block; padding: .05rem .5rem; border-radius: 6px; font-size: .72rem; font-weight: 700; background: var(--brand-soft); color: var(--brand-deep); }
   .tag.propio { background: var(--fail-bg); color: var(--fail-ink); }
   .tag.tercero, .tag.ruido { background: #f1f5f9; color: var(--muted); }
   .delta-reg td:first-child { border-left: 3px solid var(--fail-ink); }
-  .delta-fix td:first-child { border-left: 3px solid var(--ok-ink); }
+  .delta-fix td:first-child { border-left: 3px solid var(--brand); }
   .nav-top { margin-top: 1.25rem; font-size: .85rem; }
+  .panel h2 .h2-fecha { text-transform: none; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  td.name { min-width: 9rem; }
+  footer.pie { max-width: 980px; margin: 2rem auto 0; padding: 0 1.5rem; color: var(--muted); font-size: .75rem; text-align: center; }
 
   /* ---- Responsivo ---- */
   html { -webkit-text-size-adjust: 100%; }
@@ -103,7 +129,10 @@
   .card { min-width: 0; }
   @media (max-width: 720px) {
     .wrap { padding: 0 .85rem; }
-    header.hero { padding: 1.4rem 0 1.75rem; }
+    header.hero { padding: 1.1rem 0 1.75rem; }
+    /* En pantallas chicas la forma verde queda arriba, junto al logo, sin tapar el texto. */
+    header.hero::after { width: 200px; height: 150px; right: -70px; top: -105px; }
+    header.hero img.logo { height: 38px; }
     header.hero h1 { font-size: 1.25rem; }
     .panel { padding: 1rem; border-radius: 12px; }
     th, td { padding: .55rem .5rem; font-size: .84rem; }
