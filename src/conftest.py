@@ -3,7 +3,7 @@ Configuracion compartida de pytest para las pruebas E2E.
 
 Aqui viven las fixtures que usan todos los tests:
 - Carga de variables de entorno desde .env
-- Credenciales del usuario de pruebas
+- Credenciales por perfil: estudiante por campus (student_credentials) y operador (operator_credentials)
 - URL base del ambiente (local o migr)
 - (Opcional) reutilizacion de sesion con storage_state para no loguear cada vez
 
@@ -69,22 +69,44 @@ def base_url(request) -> str:
 
 
 @pytest.fixture(scope="session")
-def credentials() -> dict:
-    """Credenciales del usuario de pruebas, leidas de variables de entorno.
+def credentials_for():
+    """Fabrica de credenciales por perfil (MX, LATAM, GLOBAL, ASESOR, ...).
 
-    NUNCA se escriben en el codigo. Se definen en el archivo .env (no versionado)
-    o exportandolas en la terminal:
-        export E2E_USER="tu_matricula"
-        export E2E_PASSWORD="tu_password"
+    Lee `E2E_USER_<PERFIL>` y `E2E_PASSWORD_<PERFIL>` de las variables de entorno
+    (archivo .env). Uso en un test:
+        credenciales = credentials_for("MX")
+    Si faltan, el test falla con un mensaje que indica cuales definir.
     """
-    user = os.environ.get("E2E_USER")
-    password = os.environ.get("E2E_PASSWORD")
-    if not user or not password:
-        pytest.fail(
-            "Faltan credenciales. Define E2E_USER y E2E_PASSWORD en un archivo .env "
-            "o exportalas en la terminal. Ver .env.example."
-        )
-    return {"user": user, "password": password}
+
+    def _credenciales(perfil: str) -> dict:
+        sufijo = perfil.upper()
+        user = os.environ.get(f"E2E_USER_{sufijo}")
+        password = os.environ.get(f"E2E_PASSWORD_{sufijo}")
+        if not user or not password:
+            pytest.fail(
+                f"Faltan credenciales del perfil {perfil}. Define E2E_USER_{sufijo} y "
+                f"E2E_PASSWORD_{sufijo} en .env. Ver .env.example."
+            )
+        return {"user": user, "password": password}
+
+    return _credenciales
+
+
+@pytest.fixture(scope="session")
+def student_credentials(credentials_for):
+    """Credenciales de un estudiante por campus o grupo.
+
+    Lee `E2E_USER_ESTUDIANTE_<CAMPUS>` y `E2E_PASSWORD_ESTUDIANTE_<CAMPUS>`.
+    <CAMPUS> es un codigo de campus de siu (UTL, UDD, ...) o un grupo (MX, LATAM).
+        credenciales = student_credentials("MX")
+    """
+    return lambda campus: credentials_for(f"ESTUDIANTE_{campus}")
+
+
+@pytest.fixture(scope="session")
+def operator_credentials(credentials_for) -> dict:
+    """Credenciales del usuario operador (E2E_USER_OPERADOR / E2E_PASSWORD_OPERADOR)."""
+    return credentials_for("OPERADOR")
 
 
 # ---------------------------------------------------------------------------

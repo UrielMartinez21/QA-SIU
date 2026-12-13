@@ -1,0 +1,84 @@
+"""
+Pruebas E2E del acceso a la opcion de pago unico (calculadora) desde el
+dashboard del estudiante (usuarios/dashboard -> finanzas/payment-calculator).
+
+Casos de la matriz que cubre este archivo:
+- TC-001: acceso con perfil Estudiante MX
+
+Usa las fixtures definidas en conftest.py:
+- student_credentials: estudiante por campus (E2E_USER_ESTUDIANTE_<CAMPUS>)
+- base_url: ambiente (local, seed o migr)
+- reporte: pasos, insumos y datos para la evidencia
+"""
+import re
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from helpers.core.auth import login
+
+# Dashboard del estudiante, donde vive la "Seccion Financiera".
+DASHBOARD = "/usuarios/dashboard/"
+# Pantalla de la calculadora de pago unico (urls: finanzas/payment-calculator/).
+CALCULADORA = "/finanzas/payment-calculator/"
+# Color primario del tema (--color-primary-default: #FFB937) tal como lo
+# devuelve el navegador en `background-color`.
+AMARILLO = "rgb(255, 185, 55)"
+
+
+@pytest.mark.caso("TC-001")
+def test_acceso_pago_unico_estudiante_mx(
+    page: Page, base_url: str, student_credentials, reporte
+) -> None:
+    """Validar acceso a la opción pago único con perfil Estudiante MX.
+
+    Precondiciones (datos del ambiente, no las crea la prueba):
+    1. Estudiante matriculado con estatus "MA" y activo en Banner (TVAAREV).
+    2. Campus del alumno en la lista autorizada MX (parametro PAIS_PAGO_UNI).
+    3. Credenciales en .env: E2E_USER_ESTUDIANTE_MX y E2E_PASSWORD_ESTUDIANTE_MX.
+
+    Resultado esperado: el boton amarillo de pago unico esta visible y
+    habilitado, y al hacer clic lleva a la calculadora de pago unico.
+    """
+    credenciales = student_credentials("MX")
+    reporte.dato("Perfil", "Estudiante MX")
+    reporte.dato("Matrícula", credenciales["user"])
+
+    # Paso 1: iniciar sesion como estudiante (el login deja abierto el dashboard).
+    login(page, base_url, DASHBOARD, credenciales, reporte)
+
+    # Paso 2: ubicar la "Sección Financiera".
+    reporte.paso("Ubicar la Sección Financiera del dashboard")
+    seccion = page.locator(".card").filter(
+        has=page.get_by_role("heading", name="Sección Financiera")
+    )
+    expect(seccion).to_be_visible()
+
+    # Paso 3: desplazarse por debajo de "Recurrencias Certificaciones".
+    reporte.paso('Desplazarse por debajo de "Recurrencias Certificaciones"')
+    recurrencias = seccion.get_by_role("button", name="Recurrencias Certificaciones")
+    # TODO(TC-001): el caso dice "Adelantar pagos" (plural) pero la plantilla de
+    # siu dice "Adelantar pago" (singular). Se usa el texto real de la UI con
+    # exact=True para que el test avise si cambia. Confirmar cual es el correcto.
+    # Ademas, en la UI es un enlace (<a>), no un <button>.
+    boton = seccion.get_by_role("link", name="Adelantar pago", exact=True)
+    expect(recurrencias).to_be_visible()
+    expect(boton).to_be_visible()
+    boton.scroll_into_view_if_needed()
+    assert recurrencias.bounding_box()["y"] < boton.bounding_box()["y"], (
+        'El botón "Adelantar pago" debería estar por debajo de "Recurrencias Certificaciones"'
+    )
+
+    # Paso 4: observar presencia, color (amarillo) y etiqueta del boton.
+    reporte.paso("Observar presencia, color (amarillo) y etiqueta del botón")
+    expect(boton).to_be_enabled()
+    expect(boton).not_to_have_class(re.compile(r"\bdisabled\b"))
+    expect(boton).to_have_css("background-color", AMARILLO)
+
+    # Resultado esperado 2: al hacer clic, redirige a la calculadora de pago unico.
+    reporte.paso("Hacer clic en el botón y verificar la calculadora de pago único")
+    boton.click()
+    expect(page).to_have_url(re.compile(rf".*{re.escape(CALCULADORA)}$"))
+    expect(
+        page.get_by_role("heading", name="Calculadora de pago único")
+    ).to_be_visible()

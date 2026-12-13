@@ -2,7 +2,7 @@
 Pruebas E2E de la pantalla de dashboard contable (finanzas/accounting-dashboard).
 
 Usa las fixtures definidas en conftest.py:
-- credentials: usuario y password del .env
+- operator_credentials: usuario operador (E2E_USER_OPERADOR / E2E_PASSWORD_OPERADOR)
 - base_url: ambiente (local o seed)
 """
 
@@ -14,16 +14,16 @@ from helpers.core.auth import login
 DASHBOARD = "/finanzas/accounting-dashboard/"
 
 
-def test_accounting_dashboard(page: Page, base_url: str, credentials: dict, reporte) -> None:
+def test_accounting_dashboard(page: Page, base_url: str, operator_credentials: dict, reporte) -> None:
     """La pantalla de dashboard contable se muestra correctamente tras el login."""
-    login(page, base_url, DASHBOARD, credentials, reporte)
+    login(page, base_url, DASHBOARD, operator_credentials, reporte)
 
     expect(page.locator("h1")).to_contain_text("Dashboard de Carga Contable")
 
 
-def test_load_history(page: Page, base_url: str, credentials: dict, reporte) -> None:
+def test_load_history(page: Page, base_url: str, operator_credentials: dict, reporte) -> None:
     """Al consultar un mes, se muestran el historial de cargas y la bitacora."""
-    login(page, base_url, DASHBOARD, credentials, reporte)
+    login(page, base_url, DASHBOARD, operator_credentials, reporte)
 
     reporte.paso("Consultar el mes 2026-09")
     page.get_by_role("textbox", name=" Mes").fill("2026-09")
@@ -33,14 +33,14 @@ def test_load_history(page: Page, base_url: str, credentials: dict, reporte) -> 
     expect(page.get_by_role("article")).to_contain_text("Bitacora de movimientos")
 
 
-def test_error_modal(page: Page, base_url: str, credentials: dict, reporte) -> None:
+def test_error_modal(page: Page, base_url: str, operator_credentials: dict, reporte) -> None:
     """El detalle de una carga fallida abre el modal de errores de validacion.
 
     NOTA: depende de una fila concreta ("Latam ... Fallido ... Samuel Antonio
     Mejia") que debe existir en el ambiente. Si esos datos cambian o se
     eliminan, el test fallara. Considera un ambiente/datos controlados.
     """
-    login(page, base_url, DASHBOARD, credentials, reporte)
+    login(page, base_url, DASHBOARD, operator_credentials, reporte)
 
     reporte.paso("Consultar el mes 2026-09")
     page.get_by_role("textbox", name=" Mes").fill("2026-09")
@@ -59,9 +59,9 @@ def test_error_modal(page: Page, base_url: str, credentials: dict, reporte) -> N
     expect(page.locator("#errorsModalLabel")).not_to_be_visible()
 
 
-def test_download_report(page: Page, base_url: str, credentials: dict, reporte) -> None:
+def test_download_report(page: Page, base_url: str, operator_credentials: dict, reporte) -> None:
     """El boton Descargar genera la descarga de un archivo."""
-    login(page, base_url, DASHBOARD, credentials, reporte)
+    login(page, base_url, DASHBOARD, operator_credentials, reporte)
 
     reporte.paso("Consultar el mes 2026-09")
     page.get_by_role("textbox", name=" Mes").fill("2026-09")

@@ -98,6 +98,8 @@ def init_run(stamp: str | None = None) -> str:
 def grupo_de(item) -> str:
     """Nombre de la carpeta de un test: el archivo sin el prefijo `test_`."""
     ruta = getattr(item, "path", None) or item.fspath
+    # IDs de la matriz de pruebas declarados con @pytest.mark.caso("TC-001", ...)
+    casos = [str(a) for m in item.iter_markers("caso") for a in m.args]
     nombre = Path(str(ruta)).stem
     return nombre[len("test_"):] if nombre.startswith("test_") and len(nombre) > 5 else nombre
 
@@ -368,6 +370,8 @@ def escribir_reporte(item, report, rec: Recorder, captura: dict) -> None:
     doc = (item.function.__doc__ or "").strip() if hasattr(item, "function") else ""
     que_se_probo = doc if doc else "(sin descripción)"
     ruta = getattr(item, "path", None) or item.fspath
+    # IDs de la matriz de pruebas declarados con @pytest.mark.caso("TC-001", ...)
+    casos = [str(a) for m in item.iter_markers("caso") for a in m.args]
 
     datos = {
         "nombre": item.name,
@@ -378,6 +382,7 @@ def escribir_reporte(item, report, rec: Recorder, captura: dict) -> None:
         "navegador": _navegador(item),
         "commit": RUN.commit,
         "archivo": os.path.relpath(str(ruta), str(PROJECT_ROOT)),
+        "casos": casos,
         "que_se_probo": que_se_probo,
         "duracion": report.duration,
         "tiempo_carga": captura["tiempo_carga"],
@@ -395,6 +400,7 @@ def escribir_reporte(item, report, rec: Recorder, captura: dict) -> None:
     resumen = {
         "name": item.name,
         "grupo": grupo,
+        "casos": casos,
         "estado": estado,
         "duration": report.duration,
         "ambiente": datos["ambiente"],
@@ -434,7 +440,7 @@ def _secciones(d: dict, rec: Recorder) -> list[dict]:
         ("Commit", d["commit"]),
         ("Archivo de prueba", d["archivo"]),
         ("URL final", rec.final_url),
-    ]})
+    ] + ([("Caso(s) de la matriz", ", ".join(d["casos"]))] if d["casos"] else [])})
 
     s.append({"tipo": "texto", "titulo": "Qué se probó", "texto": d["que_se_probo"]})
 
@@ -798,10 +804,12 @@ def _escribir_index_corrida(resumen: dict) -> None:
             alertas.append(f'{r["errores_consola_propios"]} error(es) de consola propios')
         if r.get("peticiones_con_error"):
             alertas.append(f'{r["peticiones_con_error"]} petición(es) con error HTTP')
+        casos_txt = ", ".join(r.get("casos") or []) or "—"
         filas.append(
             "<tr>"
             f"<td>{_badge(r['estado'])}</td>"
             f'<td class="name">{_esc(r["name"])}</td>'
+            f"<td>{_esc(casos_txt)}</td>"
             f"<td>{r['duration']:.2f} s</td>"
             f"<td>{_esc(r['navegador'])}</td>"
             f"<td>{_esc(', '.join(alertas)) or '—'}</td>"
@@ -849,7 +857,7 @@ def _escribir_index_corrida(resumen: dict) -> None:
       <h2>Detalle de pruebas</h2>
       <table>
         <thead>
-          <tr><th>Resultado</th><th>Prueba</th><th>Duración</th><th>Navegador</th><th>Alertas</th><th>Evidencia</th></tr>
+          <tr><th>Resultado</th><th>Prueba</th><th>Caso</th><th>Duración</th><th>Navegador</th><th>Alertas</th><th>Evidencia</th></tr>
         </thead>
         <tbody>
           {"".join(filas)}

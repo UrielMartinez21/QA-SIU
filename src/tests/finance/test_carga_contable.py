@@ -2,7 +2,7 @@
 Pruebas E2E de la pantalla de carga contable (finanzas/accounting-file-upload).
 
 Usa las fixtures definidas en conftest.py:
-- credentials: usuario y password del .env
+- operator_credentials: usuario operador (E2E_USER_OPERADOR / E2E_PASSWORD_OPERADOR)
 - base_url: ambiente (local o migr)
 """
 
@@ -33,13 +33,13 @@ def _login(page: Page, base_url: str, credentials: dict) -> None:
     page.wait_for_load_state("networkidle")
 
 
-def test_pantalla_carga_contable_carga_bien(page: Page, base_url: str, credentials: dict, reporte):
+def test_pantalla_carga_contable_carga_bien(page: Page, base_url: str, operator_credentials: dict, reporte):
     """La pantalla de carga contable se muestra correctamente tras el login."""
     # Registrar insumos/datos de la prueba (opcional). Los pasos se capturan solos.
-    reporte.dato("Matrícula", credentials["user"])
+    reporte.dato("Matrícula", operator_credentials["user"])
     reporte.dato("Pantalla", "finanzas/accounting-file-upload")
 
-    _login(page, base_url, credentials)
+    _login(page, base_url, operator_credentials)
 
     # Margen amplio: tras el login la pagina puede tardar en renderizar.
     expect(page.get_by_role("heading", name="Carga Masivaa")).to_be_visible(timeout=15000)
@@ -48,13 +48,13 @@ def test_pantalla_carga_contable_carga_bien(page: Page, base_url: str, credentia
     expect(page.get_by_role("button", name="Subir archivo")).to_be_disabled()
 
 
-# def test_subir_excel_sin_hoja_correcta(page: Page, base_url: str, credentials: dict):
+# def test_subir_excel_sin_hoja_correcta(page: Page, base_url: str, operator_credentials: dict):
 #     """Subir un Excel sin la pestana BASE_BAL_ACUM debe mostrar el error esperado.
 
 #     Caso SEGURO contra migr: la validacion rechaza el archivo antes de persistir.
 #     Requiere el fixture: fixtures/finanzas/excel_sin_hoja.xlsx
 #     """
-#     _login(page, base_url, credentials)
+#     _login(page, base_url, operator_credentials)
 
 #     # Elegir pais y mes (la pantalla los pide antes de habilitar la subida).
 #     page.locator("#countrySelect").select_option(index=1)

@@ -156,21 +156,23 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Abre el archivo `.env` y establece los valores de una **cuenta de pruebas**:
+Abre el archivo `.env` y establece los valores de tus **cuentas de pruebas**:
 
 ```dotenv
-E2E_USER=your_test_username
-E2E_PASSWORD=your_test_password
 E2E_BASE_URL=http://localhost:8000
+E2E_USER_OPERADOR=your_operator_username
+E2E_PASSWORD_OPERADOR=your_operator_password
+E2E_USER_ESTUDIANTE_MX=your_student_username
+E2E_PASSWORD_ESTUDIANTE_MX=your_student_password
 ```
 
 | Variable | Descripción |
 | :--- | :--- |
-| `E2E_USER` | Nombre de usuario o matrícula que utilizarán las pruebas. |
-| `E2E_PASSWORD` | Contraseña de la cuenta de pruebas. |
+| `E2E_USER_ESTUDIANTE_<CAMPUS>` / `E2E_PASSWORD_ESTUDIANTE_<CAMPUS>` | Estudiante de prueba por campus o grupo (`MX`, `LATAM`, `UTL`, `UDD`…). Se obtiene en un test con `student_credentials("MX")`. |
+| `E2E_USER_OPERADOR` / `E2E_PASSWORD_OPERADOR` | Usuario operador (matrícula y contraseña). Se obtiene con la fixture `operator_credentials`. Lo usan las pruebas de carga contable y dashboard contable. |
 | `E2E_BASE_URL` | URL raíz del entorno SIU que se probará; si no se establece, el valor predeterminado es `http://localhost:8000`. |
 
-Los escenarios de carga contable requieren que el usuario de pruebas tenga el permiso **`finanzas.can_upload_accounting_excel`** de la aplicación.
+Los escenarios de carga contable requieren que el usuario **operador** tenga el permiso **`finanzas.can_upload_accounting_excel`** de la aplicación.
 
 > [!CAUTION]
 > Nunca incluyas en los commits el archivo `.env`, archivos de almacenamiento de sesión, credenciales personales, datos de producción ni evidencias sensibles generadas por las pruebas. El `.gitignore` del repositorio está diseñado para excluir datos sensibles y archivos generados, pero debes revisarlo antes de realizar un commit.
@@ -301,10 +303,18 @@ def test_example(page, reporte):
 
 Este fragmento ilustra la interfaz de la fixture para reportes; no es un caso de prueba ejecutable completo.
 
+## Generar una prueba desde un caso de la matriz
+
+El flujo une el caso de prueba (fila de la hoja "MATRIZ DE PRUEBAS") con los cambios de la rama de siu. Solo cubre flujos de páginas web, no endpoints.
+
+1. Ejecuta `python tools/contexto_rama.py`. Lee el repositorio `../siu` (o `SIU_PATH`) en modo solo lectura y lista las plantillas, el JavaScript y las rutas web que cambió la rama, con sus ids, textos y condiciones. Opciones: `--siu`, `--base` (por defecto `origin/develop`) y `--rama`.
+2. En el chat de Kiro, incluye `#generar-test-desde-caso`, pega la fila del caso (ID, data, paso a paso y resultado esperado) y pide el test. Las instrucciones están en `.kiro/steering/generar-test-desde-caso.md`.
+3. Cada test declara el caso que cubre con `@pytest.mark.caso("TC-001")`. El ID aparece en el reporte de la prueba y en el índice de la corrida.
+
 ## Cómo agregar una nueva prueba
 
 1. Crea un archivo llamado `test_<funcionalidad>.py` en `src/tests/<modulo>/`.
-2. Utiliza la fixture `page` de Playwright y las fixtures compartidas del proyecto (`base_url`, `credentials` y, opcionalmente, `reporte`).
+2. Utiliza la fixture `page` de Playwright y las fixtures compartidas del proyecto (`base_url`, `operator_credentials`, `student_credentials` y, opcionalmente, `reporte`).
 3. Almacena los archivos de entrada no sensibles en `src/fixtures/<modulo>/`.
 4. Verifica explícitamente el resultado esperado: una navegación exitosa, por sí sola, no demuestra que el flujo funcione.
 5. Ejecuta el caso individualmente y revisa las evidencias generadas en `reportes/`.
