@@ -51,7 +51,7 @@ La automatización se ejecuta **fuera del código fuente de la aplicación SIU**
 | **Pytest** | Descubrimiento, ejecución y aserciones de las pruebas (instalado mediante el complemento). |
 | **python-dotenv `1.2.3`** | Lectura de las variables locales del archivo `.env`. |
 
-| **python-slugify `9.1.3`** | Genera los nombres de carpeta de las evidencias (lo usa `src/helpers/core/reporting.py`). |
+| **python-slugify `9.1.3`** | Genera los nombres de carpeta de las evidencias (lo usa el paquete `src/helpers/core/reporting/`). |
 
 ## Arquitectura
 
@@ -83,7 +83,7 @@ QA-SIU/
 │   ├── guia_playwright_e2e.md
 │   └── notas_qa_testing.md
 └── src/
-    ├── conftest.py              # Fixtures compartidas y hooks de evidencia (delegan en helpers/core/reporting.py)
+    ├── conftest.py              # Fixtures compartidas y hooks de evidencia (delegan en helpers/core/reporting/)
     ├── helpers/                # Funciones auxiliares reutilizables
     ├── tests/                  # Pruebas E2E organizadas por módulo
     │   └── finance/
@@ -250,7 +250,7 @@ El sistema de reportes personalizado se encarga de las capturas de pantalla. Las
 
 ## Reportes y evidencias
 
-Los hooks de `src/conftest.py` llaman a `src/helpers/core/reporting.py`, que organiza la evidencia dentro de **`reportes/`** por archivo de pruebas y, dentro de cada uno, por fecha y hora de ejecución. El nombre de la carpeta es el del archivo sin el prefijo `test_`:
+Los hooks de `src/conftest.py` llaman al paquete `src/helpers/core/reporting/` (el contenido de cada módulo está descrito en su `__init__.py`), que organiza la evidencia dentro de **`reportes/`** por archivo de pruebas y, dentro de cada uno, por fecha y hora de ejecución. El nombre de la carpeta es el del archivo sin el prefijo `test_`:
 
 ```
 reportes/

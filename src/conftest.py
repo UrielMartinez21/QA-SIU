@@ -122,7 +122,7 @@ def operator_credentials(credentials_for) -> dict:
 
 
 # ===========================================================================
-# EVIDENCIA AUTOMATICA POR PRUEBA (la logica esta en helpers/core/reporting.py)
+# EVIDENCIA AUTOMATICA POR PRUEBA (la logica esta en helpers/core/reporting/)
 # ===========================================================================
 
 
