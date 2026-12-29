@@ -286,9 +286,9 @@ ni todo en uno.
 
 ```
 src/tests/
-├── finanzas/
-│   ├── test_carga_contable.py     # todos los escenarios de esa pantalla
-│   └── test_balanza_mensual.py    # otra pantalla
+├── finance/
+│   ├── test_pago_unico.py         # todos los escenarios de esa pantalla
+│   └── test_carga_contable.py     # otra pantalla (ejemplo)
 └── escolares/
     └── test_inscripcion.py
 ```

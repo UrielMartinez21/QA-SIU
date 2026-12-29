@@ -21,7 +21,7 @@
 
 ## Descripción general
 
-**QA-SIU** es un proyecto independiente de pruebas de **extremo a extremo (End-to-End, E2E)** para la aplicación web **SIU**. Reproduce flujos de trabajo en el navegador que normalmente validaría una persona de QA, comenzando por la **carga de archivos de hojas de cálculo del módulo de Finanzas/Contabilidad**.
+**QA-SIU** es un proyecto independiente de pruebas de **extremo a extremo (End-to-End, E2E)** para la aplicación web **SIU**. Reproduce flujos de trabajo en el navegador que normalmente validaría una persona de QA, comenzando por el **acceso a la opción de pago único (calculadora) del módulo de Finanzas**, con perfiles de estudiante y de operador/colaborador.
 
 La automatización se ejecuta **fuera del código fuente de la aplicación SIU**. Interactúa con su interfaz web de la misma manera que un usuario, lo que permite validar un entorno local o desplegado al que se tenga acceso sin modificar la implementación del sistema.
 
@@ -51,8 +51,7 @@ La automatización se ejecuta **fuera del código fuente de la aplicación SIU**
 | **Pytest** | Descubrimiento, ejecución y aserciones de las pruebas (instalado mediante el complemento). |
 | **python-dotenv `1.2.3`** | Lectura de las variables locales del archivo `.env`. |
 
-> [!IMPORTANT]
-> `src/conftest.py` importa `slugify`, pero el archivo `requirements.txt` revisado **no declara explícitamente** el paquete que proporciona ese módulo. Si una instalación limpia produce el error `ModuleNotFoundError: No module named 'slugify'`, instala `python-slugify` (`python -m pip install python-slugify`). Para hacer las instalaciones reproducibles, también debe agregarse a las dependencias del proyecto. Este README no modifica `requirements.txt`.
+| **python-slugify `9.1.3`** | Genera los nombres de carpeta de las evidencias (lo usa `src/helpers/core/reporting.py`). |
 
 ## Arquitectura
 
@@ -87,8 +86,8 @@ QA-SIU/
     ├── conftest.py              # Fixtures compartidas y hooks de evidencia (delegan en helpers/core/reporting.py)
     ├── helpers/                # Funciones auxiliares reutilizables
     ├── tests/                  # Pruebas E2E organizadas por módulo
-    │   └── finanzas/
-    │       └── test_carga_contable.py
+    │   └── finance/
+    │       └── test_pago_unico.py
     └── fixtures/               # Insumos de prueba organizados por módulo
         └── finance/
             └── README.md
@@ -140,8 +139,6 @@ python -m pip install -r requirements.txt
 python -m playwright install
 ```
 
-En una instalación limpia, resuelve también la dependencia de `slugify` mencionada en [Tecnologías utilizadas](#tecnologías-utilizadas), si es necesario.
-
 ### 4. Configurar las credenciales y la URL de destino
 
 **Windows — PowerShell**
@@ -169,10 +166,10 @@ E2E_PASSWORD_ESTUDIANTE_MX=your_student_password
 | Variable | Descripción |
 | :--- | :--- |
 | `E2E_USER_ESTUDIANTE_<CAMPUS>` / `E2E_PASSWORD_ESTUDIANTE_<CAMPUS>` | Estudiante de prueba por campus o grupo (`MX`, `LATAM`, `UTL`, `UDD`…). Se obtiene en un test con `student_credentials("MX")`. |
-| `E2E_USER_OPERADOR` / `E2E_PASSWORD_OPERADOR` | Usuario operador (matrícula y contraseña). Se obtiene con la fixture `operator_credentials`. Lo usan las pruebas de carga contable y dashboard contable. |
+| `E2E_USER_OPERADOR` / `E2E_PASSWORD_OPERADOR` | Usuario operador (matrícula y contraseña). Se obtiene con la fixture `operator_credentials`. Lo usa la prueba de acceso a pago único con perfil colaborador (`test_acceso_pago_unico_colaborador`). |
 | `E2E_BASE_URL` | URL raíz del entorno SIU que se probará; si no se establece, el valor predeterminado es `http://localhost:8000`. |
 
-Los escenarios de carga contable requieren que el usuario **operador** tenga el permiso **`finanzas.can_upload_accounting_excel`** de la aplicación.
+El usuario **operador** debe tener acceso al buscador de solicitudes (`/inscripcion/buscador/`). Si se reactivan los escenarios de carga contable, también necesita el permiso **`finanzas.can_upload_accounting_excel`**. El alumno que busca el operador en TC-004 se define con `MATRICULA_ALUMNO` en `src/tests/finance/test_pago_unico.py`.
 
 > [!CAUTION]
 > Nunca incluyas en los commits el archivo `.env`, archivos de almacenamiento de sesión, credenciales personales, datos de producción ni evidencias sensibles generadas por las pruebas. El `.gitignore` del repositorio está diseñado para excluir datos sensibles y archivos generados, pero debes revisarlo antes de realizar un commit.
@@ -197,7 +194,11 @@ El archivo `.env.example` del repositorio establece por defecto la aplicación l
 | **Local** | `E2E_BASE_URL=http://localhost:8000` | Requiere que un servidor SIU local esté disponible. |
 | **Pruebas / despliegue autorizado** | Cambiar `E2E_BASE_URL` por su URL aprobada. | La conectividad o el acceso por VPN dependen del entorno. |
 
-Puedes seleccionar otro destino modificando `.env`. El README original también documentaba la opción de línea de comandos `--base-url`; sin embargo, `src/conftest.py` actualmente define su propia fixture `base_url` a partir de `E2E_BASE_URL`, por lo que **no está garantizado que la opción de consola tenga prioridad**. Hasta ajustar esa fixture, conviene configurar `E2E_BASE_URL` directamente.
+Puedes seleccionar otro destino modificando `.env` o con la opción de consola `--base-url`. La fixture `base_url` de `src/conftest.py` aplica esta prioridad: 1) `--base-url`, 2) `E2E_BASE_URL` del `.env`, 3) `http://localhost:8000`.
+
+```bash
+python -m pytest --base-url https://siu-migr.scalahed.com:8023
+```
 
 ## Ejecución de pruebas
 
@@ -214,10 +215,11 @@ python -m pytest --headed --slowmo 500    # Interacciones más lentas para depur
 ### Ejecución selectiva
 
 ```bash
-python -m pytest src/tests/finanzas/
-python -m pytest src/tests/finanzas/test_carga_contable.py
-python -m pytest src/tests/finanzas/test_carga_contable.py::test_pantalla_carga_contable_carga_bien
-python -m pytest -k "sin_hoja"
+python -m pytest src/tests/finance/
+python -m pytest src/tests/finance/test_pago_unico.py
+python -m pytest src/tests/finance/test_pago_unico.py::test_acceso_pago_unico_colaborador
+python -m pytest -k "colaborador"
+python -m pytest -k "latam"
 ```
 
 ### Selección del navegador
@@ -253,12 +255,12 @@ Los hooks de `src/conftest.py` llaman a `src/helpers/core/reporting.py`, que org
 ```
 reportes/
 ├── index.html                      # último resultado de cada archivo de pruebas
-└── accounting_dashboard/           # de test_accounting_dashboard.py
+└── pago_unico/                     # de test_pago_unico.py
     ├── index.html                  # historial de corridas de este archivo
-    └── 2026-12-12_191146/          # una carpeta por ejecución
+    └── 2026-12-15_201852/          # una carpeta por ejecución
         ├── index.html              # resumen + cambios contra la corrida anterior
         ├── resumen.json
-        └── test_load_history[chromium].md / .html / .png / _trace.zip
+        └── test_acceso_pago_unico_estudiante[chromium-mx].md / .html / .png / _trace.zip
 ```
 
 Si una ejecución incluye varios archivos de pruebas, todos usan la misma fecha y hora, cada uno en su carpeta. Por cada prueba se genera un `.md`, un `.html` y un `.png` (el contenido se define una sola vez y se renderiza en ambos formatos). Registra:
@@ -412,8 +414,6 @@ Precauciones recomendadas:
 
 Estas son **propuestas, no funcionalidades ya implementadas**:
 
-- [ ] Declarar todos los paquetes importados directamente como dependencias (`python-slugify`).
-- [ ] Unificar la prioridad entre `--base-url` y las variables de entorno.
 - [ ] Integrar la ejecución continua (CI) contra un entorno de QA aislado.
 - [ ] Mejorar la evidencia de errores en configuración y finalización, así como los nombres de archivos para ejecuciones paralelas.
 - [ ] Agregar un panel HTML o un índice navegable de reportes.
